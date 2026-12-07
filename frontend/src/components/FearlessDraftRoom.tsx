@@ -276,7 +276,7 @@ export function FearlessDraftRoom({
     if (!evaluation || evaluation.turn.complete) return;
     const { side, action_type } = evaluation.turn;
     if (currentUsed.has(champName.toLowerCase())) return;
-    if (action_type === "pick" && lockedAll.has(champName.toLowerCase())) return;
+    if (lockedAll.has(champName.toLowerCase()) && (fearlessMode === "hard" || action_type === "pick")) return;
 
     if (side === "blue" && action_type === "ban") setBlueBans((p) => [...p, champName]);
     else if (side === "red" && action_type === "ban") setRedBans((p) => [...p, champName]);
@@ -672,7 +672,9 @@ export function FearlessDraftRoom({
                 const isLocked = lockedAll.has(c.name.toLowerCase());
                 const isUsed = currentUsed.has(c.name.toLowerCase());
                 const disabled =
-                  isUsed || (isLocked && turn?.action_type === "pick") || turn?.complete;
+                  isUsed ||
+                  (isLocked && (fearlessMode === "hard" || turn?.action_type === "pick")) ||
+                  turn?.complete;
                 return (
                   <button
                     key={c.name}

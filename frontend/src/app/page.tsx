@@ -197,7 +197,7 @@ export default function RiftGraphWorkspace() {
                   <select
                     value={patch}
                     onChange={(e) => setPatch(e.target.value)}
-                    className="hidden rounded border border-white/10 bg-[#111723] px-2 py-1 font-mono text-[11px] text-[#CBD5E1] focus:border-[#009EE3] focus:outline-none md:inline-block"
+                    className="hidden h-7 shrink-0 whitespace-nowrap rounded border border-white/10 bg-[#111723] px-2 font-mono text-[11px] leading-none text-[#CBD5E1] focus:border-[#009EE3] focus:outline-none md:inline-block"
                   >
                     <option value="ALL">All Patches</option>
                     {dossier.team.available_patches.map((p) => (
@@ -210,7 +210,7 @@ export default function RiftGraphWorkspace() {
                   <select
                     value={side}
                     onChange={(e) => setSide(e.target.value)}
-                    className="hidden rounded border border-white/10 bg-[#111723] px-2 py-1 font-mono text-[11px] text-[#CBD5E1] focus:border-[#009EE3] focus:outline-none lg:inline-block"
+                    className="hidden h-7 shrink-0 whitespace-nowrap rounded border border-white/10 bg-[#111723] px-2 font-mono text-[11px] leading-none text-[#CBD5E1] focus:border-[#009EE3] focus:outline-none lg:inline-block"
                   >
                     <option value="ALL">All Sides</option>
                     <option value="blue">Blue</option>

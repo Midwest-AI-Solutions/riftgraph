@@ -546,7 +546,15 @@ export function PrepBriefStage({
                           name={c.champion}
                           archetypes={c.archetypes}
                           size="sm"
-                          subtitle={c.archetypes.slice(0, 2).join(" · ")}
+                          subtitle={c.archetypes
+                            .slice(0, 2)
+                            .map((a) =>
+                              a
+                                .split("_")
+                                .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                                .join(" ")
+                            )
+                            .join(" · ")}
                         />
                         <div className="text-right font-mono text-xs tabular-nums">
                           <div className="font-semibold text-white">

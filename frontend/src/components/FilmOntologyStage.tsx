@@ -280,7 +280,11 @@ export function FilmOntologyStage({
                         : "border-white/10 bg-[#090C12] text-[#8F9BB0] hover:text-white"
                     }`}
                   >
-                    {m.moment_type} ({Math.floor(m.game_clock_start_s / 60)}:
+                    {m.moment_type
+                      .split("_")
+                      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+                      .join(" ")}{" "}
+                    ({Math.floor(m.game_clock_start_s / 60)}:
                     {String(m.game_clock_start_s % 60).padStart(2, "0")})
                   </button>
                 ))}
@@ -441,6 +445,7 @@ export function FilmOntologyStage({
             nodes={flowNodes}
             edges={flowEdges}
             fitView
+            fitViewOptions={{ padding: 0.2 }}
             onEdgeClick={(_, edge) => setSelectedEdgeId(edge.id)}
             onNodeClick={(_, node) => {
               const first = graph.edges.find(

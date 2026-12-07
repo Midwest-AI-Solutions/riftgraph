@@ -527,7 +527,10 @@ export function FearlessDraftStage({
                   {evaluation.recommendations.for_team} ({turn?.slot_code})
                 </div>
                 {lastActionNote && (
-                  <span className="hidden truncate font-mono text-[10px] text-[#38BDF8] sm:inline max-w-[260px]">
+                  <span
+                    title={lastActionNote}
+                    className="hidden truncate font-mono text-[10px] text-[#38BDF8] sm:inline max-w-[340px]"
+                  >
                     {lastActionNote}
                   </span>
                 )}

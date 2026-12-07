@@ -25,9 +25,20 @@ const DDRAGON_OVERRIDES: Record<string, string> = {
   "Xin Zhao": "XinZhao",
 };
 
+export function championDdragonKey(name: string): string {
+  return DDRAGON_OVERRIDES[name] ?? name.replace(/[^A-Za-z0-9]/g, "");
+}
+
 export function championIconUrl(name: string): string {
-  const key = DDRAGON_OVERRIDES[name] ?? name.replace(/[^A-Za-z0-9]/g, "");
-  return `https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/${key}.png`;
+  return `https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/${championDdragonKey(name)}.png`;
+}
+
+export function championSplashUrl(name: string): string {
+  return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${championDdragonKey(name)}_0.jpg`;
+}
+
+export function championCenteredSplashUrl(name: string): string {
+  return `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${championDdragonKey(name)}_0.jpg`;
 }
 
 export function extractYoutubeId(url: string): string | null {

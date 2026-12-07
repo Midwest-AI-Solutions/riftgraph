@@ -1,16 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  Background,
-  Controls,
-  Edge,
-  MarkerType,
-  Node,
-  ReactFlow,
-} from "@xyflow/react";
+import { Background, Controls, Edge, MarkerType, Node, ReactFlow } from "@xyflow/react";
 import { Film, Network, Sparkles } from "lucide-react";
 import { EvidenceClip, OntologyGraphPayload } from "@/lib/api";
+import { HextechSectionHeader } from "./HextechPrimitives";
 import { VodClipModal } from "./VodClipModal";
 
 interface OntologyGraphProps {
@@ -22,11 +16,11 @@ interface OntologyGraphProps {
 }
 
 const NODE_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-  TEAM: { bg: "#082F49", border: "#00AEEF", text: "#E0F2FE" },
-  PLAYER: { bg: "#111C33", border: "#38BDF8", text: "#F1F5F9" },
-  CHAMPION: { bg: "#171C2E", border: "#64748B", text: "#CBD5E1" },
-  TRAIT: { bg: "#1E1633", border: "#A78BFA", text: "#EDE9FE" },
-  ARCHETYPE: { bg: "#112622", border: "#34D399", text: "#D1FAE5" },
+  TEAM: { bg: "#082032", border: "#C8AA6E", text: "#F0E6D2" },
+  PLAYER: { bg: "#09182D", border: "#0AC8B9", text: "#F0E6D2" },
+  CHAMPION: { bg: "#07101C", border: "#785A28", text: "#D6CEBE" },
+  TRAIT: { bg: "#1C1308", border: "#C8AA6E", text: "#F0E6D2" },
+  ARCHETYPE: { bg: "#062124", border: "#0AC8B9", text: "#7CF7EC" },
 };
 
 export function OntologyGraph({
@@ -42,8 +36,6 @@ export function OntologyGraph({
   const [activeClip, setActiveClip] = useState<{ clip: EvidenceClip; title: string } | null>(null);
 
   const { flowNodes, flowEdges } = useMemo(() => {
-    // Deterministic layered column layout:
-    // Col 0: TEAM | Col 1: PLAYERS | Col 2: TRAITS & ARCHETYPES | Col 3: CHAMPIONS
     const byType: Record<string, OntologyGraphPayload["nodes"]> = {
       TEAM: [],
       PLAYER: [],
@@ -66,7 +58,7 @@ export function OntologyGraph({
         const pal = NODE_COLORS[item.type] ?? NODE_COLORS.CHAMPION;
         const roleTag =
           item.type === "PLAYER" && item.metadata?.primary_role
-            ? ` (${String(item.metadata.primary_role)})`
+            ? ` · ${String(item.metadata.primary_role)}`
             : "";
         nodes.push({
           id: item.id,
@@ -76,33 +68,35 @@ export function OntologyGraph({
             background: pal.bg,
             border: `1.5px solid ${pal.border}`,
             color: pal.text,
-            borderRadius: 10,
+            borderRadius: 2,
             padding: "8px 12px",
             fontSize: item.type === "TEAM" ? 13 : 11,
             fontWeight: item.type === "TEAM" || item.type === "PLAYER" ? 700 : 500,
-            minWidth: item.type === "TEAM" ? 160 : 140,
+            letterSpacing: item.type === "TEAM" ? "0.08em" : "0.03em",
+            minWidth: item.type === "TEAM" ? 170 : 145,
             textAlign: "center",
+            boxShadow: "0 6px 18px rgba(1,10,19,0.7)",
           },
         });
       });
     };
 
     placeColumn(byType.TEAM, 30, 120, 220);
-    placeColumn(byType.PLAYER, 260, 88, 60);
-    placeColumn([...byType.TRAIT, ...byType.ARCHETYPE], 540, 74, 30);
-    placeColumn(byType.CHAMPION, 860, 56, 30);
+    placeColumn(byType.PLAYER, 270, 88, 60);
+    placeColumn([...byType.TRAIT, ...byType.ARCHETYPE], 560, 74, 30);
+    placeColumn(byType.CHAMPION, 880, 56, 30);
 
     const edges: Edge[] = graph.edges.map((e) => {
       const stroke =
         e.source_kind === "HYBRID"
-          ? "#C084FC"
+          ? "#F0E6D2"
           : e.source_kind === "VLM"
-          ? "#FBBF24"
+          ? "#C8AA6E"
           : e.polarity === "WEAKNESS"
-          ? "#FB7185"
+          ? "#E84057"
           : e.polarity === "STRENGTH"
-          ? "#34D399"
-          : "#38BDF8";
+          ? "#0AC8B9"
+          : "#785A28";
       return {
         id: e.id,
         source: e.source,
@@ -111,11 +105,11 @@ export function OntologyGraph({
         animated: e.source_kind === "VLM" || e.source_kind === "HYBRID",
         style: {
           stroke,
-          strokeWidth: e.id === selectedEdgeId ? 3 : 1.5,
-          opacity: e.relation === "ROSTER_MEMBER" ? 0.45 : 0.88,
+          strokeWidth: e.id === selectedEdgeId ? 2.8 : 1.4,
+          opacity: e.relation === "ROSTER_MEMBER" ? 0.42 : 0.9,
         },
-        labelStyle: { fill: "#94A3B8", fontSize: 9, fontFamily: "monospace" },
-        labelBgStyle: { fill: "#070B14", fillOpacity: 0.85 },
+        labelStyle: { fill: "#A09B8C", fontSize: 9, fontFamily: "monospace" },
+        labelBgStyle: { fill: "#010A13", fillOpacity: 0.9 },
         markerEnd: { type: MarkerType.ArrowClosed, color: stroke, width: 14, height: 14 },
       };
     });
@@ -128,15 +122,15 @@ export function OntologyGraph({
 
   return (
     <div className="space-y-4">
-      {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#0E1525] px-5 py-3.5">
-        <div className="flex items-center gap-2">
-          <Network className="h-4 w-4 text-[#00AEEF]" />
-          <span className="text-sm font-semibold text-white">
-            Typed Playstyle &amp; Draft Ontology Explorer
+      {/* Hextech Controls Bar */}
+      <div className="hex-panel flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <Network className="h-4 w-4 text-[#0AC8B9]" />
+          <span className="font-display text-sm font-bold uppercase tracking-[0.12em] text-[#F0E6D2]">
+            Playstyle &amp; Draft Ontology Graph
           </span>
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-slate-300">
-            {graph.nodes.length} nodes · {graph.edges.length} edges
+          <span className="border border-[#785A28]/60 bg-[#010A13] px-2 py-0.5 font-mono text-[10px] text-[#C8AA6E]">
+            {graph.nodes.length} NODES · {graph.edges.length} EDGES
           </span>
         </div>
 
@@ -144,34 +138,34 @@ export function OntologyGraph({
           <select
             value={category}
             onChange={(e) => onCategoryChange(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-[#0A101D] px-3 py-1.5 text-xs text-slate-200 focus:border-[#00AEEF] focus:outline-none"
+            className="border border-[#785A28]/70 bg-[#010A13] px-3 py-1.5 font-mono text-xs text-[#F0E6D2] focus:border-[#C8AA6E] focus:outline-none"
           >
-            <option value="ALL">All Categories</option>
-            <option value="LANING_WAVE_MGMT">Laning &amp; Wave Mgmt</option>
-            <option value="JUNGLE_PATHING_TEMPO">Jungle Pathing &amp; Tempo</option>
-            <option value="OBJECTIVE_SETUP_POSTURE">Objective Setup</option>
-            <option value="TEAMFIGHT_POSITIONING">Teamfight Positioning</option>
-            <option value="VISION_FOG_DISCIPLINE">Vision &amp; Fog</option>
-            <option value="CHAMPION_COMFORT_EXECUTION">Champion Comfort</option>
-            <option value="DRAFT_WINCON_EXECUTION">Draft &amp; Win-Con</option>
+            <option value="ALL">ALL CATEGORIES</option>
+            <option value="LANING_WAVE_MGMT">LANING &amp; WAVE MGMT</option>
+            <option value="JUNGLE_PATHING_TEMPO">JUNGLE PATHING &amp; TEMPO</option>
+            <option value="OBJECTIVE_SETUP_POSTURE">OBJECTIVE SETUP</option>
+            <option value="TEAMFIGHT_POSITIONING">TEAMFIGHT POSITIONING</option>
+            <option value="VISION_FOG_DISCIPLINE">VISION &amp; FOG</option>
+            <option value="CHAMPION_COMFORT_EXECUTION">CHAMPION COMFORT</option>
+            <option value="DRAFT_WINCON_EXECUTION">DRAFT &amp; WIN-CON</option>
           </select>
 
           <select
             value={polarity}
             onChange={(e) => onPolarityChange(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-[#0A101D] px-3 py-1.5 text-xs text-slate-200 focus:border-[#00AEEF] focus:outline-none"
+            className="border border-[#785A28]/70 bg-[#010A13] px-3 py-1.5 font-mono text-xs text-[#F0E6D2] focus:border-[#C8AA6E] focus:outline-none"
           >
-            <option value="ALL">All Polarities</option>
-            <option value="STRENGTH">Strengths Only</option>
-            <option value="WEAKNESS">Weaknesses Only</option>
-            <option value="TENDENCY">Tendencies Only</option>
+            <option value="ALL">ALL POLARITIES</option>
+            <option value="STRENGTH">STRENGTHS</option>
+            <option value="WEAKNESS">WEAKNESSES</option>
+            <option value="TENDENCY">TENDENCIES</option>
           </select>
         </div>
       </div>
 
-      {/* Graph Canvas + Evidence Inspector Drawer */}
+      {/* Canvas + Inspector */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="h-[580px] overflow-hidden rounded-xl border border-slate-800 bg-[#070B14] lg:col-span-8">
+        <div className="hex-panel h-[580px] overflow-hidden lg:col-span-8">
           <ReactFlow
             nodes={flowNodes}
             edges={flowEdges}
@@ -179,71 +173,77 @@ export function OntologyGraph({
             onEdgeClick={(_, edge) => setSelectedEdgeId(edge.id)}
             onNodeClick={(_, node) => {
               const firstEdge = graph.edges.find(
-                (e) => (e.source === node.id || e.target === node.id) && e.relation !== "ROSTER_MEMBER"
+                (e) =>
+                  (e.source === node.id || e.target === node.id) &&
+                  e.relation !== "ROSTER_MEMBER"
               );
               if (firstEdge) setSelectedEdgeId(firstEdge.id);
             }}
           >
-            <Background color="#1E293B" gap={22} />
+            <Background color="#463714" gap={24} />
             <Controls />
           </ReactFlow>
         </div>
 
-        {/* Right Evidence Inspector */}
-        <div className="flex h-[580px] flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0E1525] lg:col-span-4">
-          <div className="border-b border-slate-800 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#00AEEF]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Edge &amp; Evidence Inspector
-            </div>
-          </div>
+        <div className="hex-panel flex h-[580px] flex-col overflow-hidden p-4 lg:col-span-4">
+          <HextechSectionHeader
+            eyebrow="Provenance & Clips"
+            title="Edge Inspector"
+            right={<Sparkles className="h-4 w-4 text-[#C8AA6E]" />}
+          />
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          <div className="flex-1 space-y-4 overflow-y-auto pr-1">
             {selectedEdge ? (
               <>
                 <div>
-                  <div className="text-xs font-mono text-slate-400">{selectedEdge.relation}</div>
-                  <div className="mt-1 text-sm font-bold text-white">
+                  <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#0AC8B9]">
+                    {selectedEdge.relation}
+                  </div>
+                  <div className="mt-1 font-display text-sm font-bold tracking-wide text-[#F0E6D2]">
                     {nodeLabel(selectedEdge.source)} → {nodeLabel(selectedEdge.target)}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-200">
+                    <span className="border border-[#785A28]/60 bg-[#010A13] px-2 py-0.5 font-mono text-[10px] text-[#C8AA6E]">
                       {selectedEdge.source_kind}
                     </span>
-                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-200">
+                    <span className="border border-[#785A28]/60 bg-[#010A13] px-2 py-0.5 font-mono text-[10px] text-[#F0E6D2]">
                       {selectedEdge.polarity}
                     </span>
-                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-200 tabular-nums">
+                    <span className="border border-[#785A28]/60 bg-[#010A13] px-2 py-0.5 font-mono text-[10px] text-[#A09B8C] tabular-nums">
                       n={selectedEdge.sample_count}/{selectedEdge.total_analyzed}
                     </span>
-                    <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-emerald-300 tabular-nums">
-                      {Math.round(selectedEdge.confidence * 100)}% conf
+                    <span className="border border-[#0AC8B9]/50 bg-[#0AC8B9]/10 px-2 py-0.5 font-mono text-[10px] text-[#7CF7EC] tabular-nums">
+                      {Math.round(selectedEdge.confidence * 100)}% CONF
                     </span>
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-slate-800 bg-[#080D18] p-3">
-                  <div className="text-[11px] font-semibold uppercase text-slate-400">Summary</div>
-                  <p className="mt-1 text-xs text-slate-200">{selectedEdge.summary}</p>
+                <div className="border border-[#785A28]/45 bg-[#040C17] p-3">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#A09B8C]">
+                    Evidence Summary
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#F0E6D2]">
+                    {selectedEdge.summary}
+                  </p>
                 </div>
 
                 {selectedEdge.counterplay_hint && (
-                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-3">
-                    <div className="text-[11px] font-semibold uppercase text-emerald-400">
+                  <div className="border-l-2 border-[#0AC8B9] bg-[#041821] p-3">
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#0AC8B9]">
                       Coaching Counterplay
                     </div>
-                    <p className="mt-1 text-xs text-emerald-100">{selectedEdge.counterplay_hint}</p>
+                    <p className="mt-1 text-xs text-[#D6CEBE]">{selectedEdge.counterplay_hint}</p>
                   </div>
                 )}
 
                 <div>
-                  <div className="mb-2 text-[11px] font-semibold uppercase text-slate-400">
+                  <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#C8AA6E]">
                     VOD Proof Clips ({selectedEdge.evidence_clips.length})
                   </div>
                   {selectedEdge.evidence_clips.length === 0 ? (
-                    <p className="text-xs text-slate-500">
-                      Derived from deterministic GRID telemetry. Analyze a match in VOD Studio to attach
-                      timestamped video clips to this trait.
+                    <p className="text-xs text-[#A09B8C]">
+                      Derived from GRID telemetry. Run VOD Studio on a YouTube clip to bind video
+                      proof to this trait.
                     </p>
                   ) : (
                     <div className="space-y-2">
@@ -256,14 +256,16 @@ export function OntologyGraph({
                               title: `${nodeLabel(selectedEdge.source)} → ${nodeLabel(selectedEdge.target)}`,
                             })
                           }
-                          className="w-full rounded-lg border border-amber-400/30 bg-amber-500/10 p-2.5 text-left transition hover:bg-amber-500/20"
+                          className="hex-btn-gold w-full p-2.5 text-left"
                         >
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
-                            <Film className="h-3.5 w-3.5" />
-                            Series {c.series_id} · G{c.game_number}
+                          <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#F0E6D2]">
+                            <Film className="h-3.5 w-3.5 text-[#C8AA6E]" />
+                            SERIES {c.series_id} · G{c.game_number}
                             {c.game_clock ? ` @ ${c.game_clock}` : ` @ ${c.timestamp_s}s`}
                           </div>
-                          <p className="mt-1 text-[11px] text-slate-300 line-clamp-2">{c.observation}</p>
+                          <p className="mt-1 text-[11px] text-[#D6CEBE] line-clamp-2">
+                            {c.observation}
+                          </p>
                         </button>
                       ))}
                     </div>
@@ -271,16 +273,15 @@ export function OntologyGraph({
                 </div>
               </>
             ) : (
-              <p className="text-xs text-slate-400">
-                Click any node or edge in the ontology graph to inspect sample sizes, counterplay, and
-                linked YouTube proof clips.
+              <p className="text-xs text-[#A09B8C]">
+                Select any node or edge to inspect sample counts, counterplay, and YouTube proof
+                clips.
               </p>
             )}
 
-            {/* Quick Edge List */}
-            <div className="border-t border-slate-800 pt-3">
-              <div className="mb-2 text-[11px] font-semibold uppercase text-slate-400">
-                All Signal Edges
+            <div className="border-t border-[#785A28]/40 pt-3">
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[#A09B8C]">
+                Signal Edges
               </div>
               <div className="space-y-1">
                 {graph.edges
@@ -290,14 +291,14 @@ export function OntologyGraph({
                     <button
                       key={e.id}
                       onClick={() => setSelectedEdgeId(e.id)}
-                      className={`w-full truncate rounded px-2.5 py-1.5 text-left text-xs transition ${
+                      className={`w-full truncate border px-2.5 py-1.5 text-left text-xs transition ${
                         e.id === selectedEdgeId
-                          ? "bg-[#00AEEF]/20 text-white"
-                          : "text-slate-300 hover:bg-slate-800/70"
+                          ? "border-[#C8AA6E] bg-[#C8AA6E]/15 text-[#F0E6D2]"
+                          : "border-transparent text-[#A09B8C] hover:border-[#785A28]/50 hover:text-[#F0E6D2]"
                       }`}
                     >
                       <span className="font-semibold">{nodeLabel(e.source)}</span> →{" "}
-                      <span className="text-[#00AEEF]">{nodeLabel(e.target)}</span>
+                      <span className="text-[#C8AA6E]">{nodeLabel(e.target)}</span>
                     </button>
                   ))}
               </div>

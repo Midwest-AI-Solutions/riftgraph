@@ -1,35 +1,38 @@
 import type { Metadata } from "next";
-import { Barlow, Cinzel, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Sans, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const cinzel = Cinzel({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["500", "600", "700"],
   variable: "--font-display",
 });
 
-const barlow = Barlow({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
 });
 
-const mono = JetBrains_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
-  title: "RiftGraph — Cloud9 Hextech LoL Scouting & Fearless Draft",
+  title: "RiftGraph — Pro Esports Scouting & Fearless Draft Telemetry",
   description:
-    "Pro League of Legends macro scouting, Gemini VLM playstyle ontology, and Bo5 Fearless Draft platform powered by official GRID telemetry.",
+    "Matchup-centric competitive scouting, Gemini VLM film-to-ontology analysis, and Bo5 Fearless Draft decision engine powered by GRID telemetry.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cinzel.variable} ${barlow.variable} ${mono.variable} dark`}>
-      <body className="min-h-[100dvh] bg-[#010A13] font-sans text-[#F0E6D2] antialiased selection:bg-[#C8AA6E]/30 selection:text-[#F0E6D2]">
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${jetbrainsMono.variable} dark`}
+    >
+      <body className="min-h-[100dvh] bg-[#090C12] font-sans text-[#E8EDF5] antialiased selection:bg-[#009EE3]/30 selection:text-white">
         {children}
       </body>
     </html>

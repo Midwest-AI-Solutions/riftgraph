@@ -2,245 +2,116 @@
 @import "@xyflow/react/dist/style.css";
 
 @theme inline {
-  --font-sans: var(--font-sans), "Barlow", system-ui, sans-serif;
-  --font-display: var(--font-display), "Cinzel", Georgia, serif;
+  --font-sans: var(--font-sans), "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: var(--font-display), "Space Grotesk", system-ui, sans-serif;
   --font-mono: var(--font-mono), "JetBrains Mono", monospace;
 }
 
 :root {
-  --hex-obsidian: #010a13;
-  --hex-deep: #06101d;
-  --hex-slate: #091428;
-  --hex-elevated: #0d1c33;
-  --hex-gold-dark: #463714;
-  --hex-gold-mid: #785a28;
-  --hex-gold: #c8aa6e;
-  --hex-gold-bright: #f0e6d2;
-  --hex-parchment-muted: #a09b8c;
-  --hex-teal: #0ac8b9;
-  --hex-teal-deep: #0397ab;
-  --hex-crimson: #e84057;
-  --hex-crimson-dark: #7a1c29;
+  --bg-canvas: #090c12;
+  --bg-panel: #0e131d;
+  --bg-raised: #131a27;
+  --border-hairline: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #e8edf5;
+  --text-secondary: #8f9bb0;
+  --text-muted: #5a667c;
+  --c9-blue: #009ee3;
+  --red-side: #e5484d;
+  --signal-amber: #f5a524;
+  --signal-emerald: #22c55e;
 }
 
 html,
 body {
-  background-color: var(--hex-obsidian);
-  color: var(--hex-gold-bright);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   overflow-x: hidden;
 }
 
 .font-display {
-  font-family: var(--font-display), "Cinzel", Georgia, serif;
+  font-family: var(--font-display), "Space Grotesk", system-ui, sans-serif;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle Hextech subtle arcane grid backdrop — fixed, pointer-events none */
-.hextech-bg-grid {
+/* Subtle tactical pit-wall surface grid — fixed, GPU-safe */
+.telemetry-backdrop {
   background-image:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(10, 200, 185, 0.09), transparent 65%),
-    radial-gradient(ellipse 60% 40% at 85% 15%, rgba(200, 170, 110, 0.07), transparent 60%),
-    linear-gradient(rgba(200, 170, 110, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(200, 170, 110, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+    radial-gradient(ellipse 75% 40% at 50% -15%, rgba(0, 158, 227, 0.08), transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+  background-size: 100% 100%, 56px 56px, 56px 56px;
 }
 
-/* Signature 45-degree Hextech chamfered container */
-.hex-chamfer {
-  clip-path: polygon(
-    12px 0%,
-    calc(100% - 12px) 0%,
-    100% 12px,
-    100% calc(100% - 12px),
-    calc(100% - 12px) 100%,
-    12px 100%,
-    0% calc(100% - 12px),
-    0% 12px
-  );
+/* Clean broadcast surface with 1px inner top highlight */
+.pit-surface {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-.hex-chamfer-sm {
-  clip-path: polygon(
-    7px 0%,
-    calc(100% - 7px) 0%,
-    100% 7px,
-    100% calc(100% - 7px),
-    calc(100% - 7px) 100%,
-    7px 100%,
-    0% calc(100% - 7px),
-    0% 7px
-  );
+.pit-surface-raised {
+  background-color: var(--bg-raised);
+  border: 1px solid var(--border-hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Hextech primary metallic panel */
-.hex-panel {
-  position: relative;
-  background: linear-gradient(180deg, rgba(13, 28, 51, 0.92) 0%, rgba(6, 16, 29, 0.97) 100%);
-  border: 1px solid rgba(120, 90, 40, 0.65);
-  box-shadow:
-    inset 0 1px 0 rgba(200, 170, 110, 0.22),
-    inset 0 0 28px rgba(1, 10, 19, 0.65),
-    0 12px 32px -12px rgba(1, 10, 19, 0.85);
-}
-
-.hex-panel::before,
-.hex-panel::after {
-  content: "";
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.hex-panel::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid #c8aa6e;
-  border-left: 2px solid #c8aa6e;
-}
-
-.hex-panel::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 2px solid #c8aa6e;
-  border-right: 2px solid #c8aa6e;
-}
-
-/* Hextech Action Button (LoL "PLAY" / "LOCK IN" forged brass-teal button) */
-.hex-btn-primary {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #0b3c49 0%, #072633 55%, #041822 100%);
-  border: 1px solid #0ac8b9;
-  color: #f0e6d2;
-  box-shadow:
-    inset 0 1px 0 rgba(10, 200, 185, 0.45),
-    inset 0 -1px 0 rgba(1, 10, 19, 0.8),
-    0 0 18px -6px rgba(10, 200, 185, 0.55);
-  transition: transform 140ms cubic-bezier(0.25, 1, 0.5, 1), border-color 150ms ease, filter 150ms ease;
-}
-
-.hex-btn-primary:hover:not(:disabled) {
-  border-color: #c8aa6e;
-  filter: brightness(1.14);
-}
-
-.hex-btn-primary:active:not(:disabled) {
-  transform: scale(0.975);
-}
-
-.hex-btn-gold {
-  position: relative;
-  overflow: hidden;
-  background: linear-gradient(180deg, #3c2f14 0%, #241b0a 100%);
-  border: 1px solid #c8aa6e;
-  color: #f0e6d2;
-  box-shadow: inset 0 1px 0 rgba(240, 230, 210, 0.28);
-  transition: transform 140ms cubic-bezier(0.25, 1, 0.5, 1), filter 150ms ease;
-}
-
-.hex-btn-gold:hover:not(:disabled) {
-  filter: brightness(1.18);
-}
-
-.hex-btn-gold:active:not(:disabled) {
-  transform: scale(0.975);
-}
-
-/* Ornamental gold divider with center diamond */
-.hex-divider {
-  position: relative;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(120, 90, 40, 0.85) 20%, rgba(200, 170, 110, 0.9) 50%, rgba(120, 90, 40, 0.85) 80%, transparent 100%);
-}
-
-/* Sweep glint animation for draft lock-in & primary actions */
-@keyframes hex-sheen {
+/* Tactile lock-in flash for draft picks */
+@keyframes lock-sweep {
   0% {
-    transform: translateX(-140%) skewX(-24deg);
+    transform: translateX(-120%) skewX(-20deg);
     opacity: 0;
   }
-  20% {
-    opacity: 0.65;
-  }
-  100% {
-    transform: translateX(220%) skewX(-24deg);
-    opacity: 0;
-  }
-}
-
-.animate-hex-sheen {
-  animation: hex-sheen 750ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes hex-pulse-ring {
-  0%,
-  100% {
+  25% {
     opacity: 0.45;
   }
-  50% {
-    opacity: 1;
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+    opacity: 0;
   }
 }
 
-.animate-hex-pulse {
-  animation: hex-pulse-ring 2s ease-in-out infinite;
-}
-
-@keyframes radar-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-radar-slow {
-  transform-origin: 100px 100px;
-  animation: radar-spin 14s linear infinite;
+.animate-lock-sweep {
+  animation: lock-sweep 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-hex-sheen,
-  .animate-hex-pulse,
-  .animate-radar-slow {
+  .animate-lock-sweep {
     animation: none !important;
   }
 }
 
-/* Custom thin Hextech scrollbar */
+/* Thin neutral scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #010a13;
+  background: #090c12;
 }
 ::-webkit-scrollbar-thumb {
-  background: #463714;
-  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c8aa6e;
+  background: rgba(255, 255, 255, 0.28);
 }
 
-/* React Flow Hextech overrides */
+/* React Flow telemetry theme */
 .react-flow__background {
-  background-color: #010a13 !important;
+  background-color: #090c12 !important;
 }
 .react-flow__controls button {
-  background: #091428 !important;
-  border-color: rgba(120, 90, 40, 0.7) !important;
-  color: #c8aa6e !important;
+  background: #0e131d !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: #cbd5e1 !important;
 }
 .react-flow__controls button:hover {
-  background: #102340 !important;
-  color: #f0e6d2 !important;
+  background: #172033 !important;
+  color: #ffffff !important;
 }
 .react-flow__attribution {
   display: none;

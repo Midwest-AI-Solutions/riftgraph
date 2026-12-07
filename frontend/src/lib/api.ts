@@ -1,46 +1,6 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
 
-const DDRAGON_OVERRIDES: Record<string, string> = {
-  "Aurelion Sol": "AurelionSol",
-  "Bel'Veth": "Belveth",
-  "Cho'Gath": "Chogath",
-  "Dr. Mundo": "DrMundo",
-  "Jarvan IV": "JarvanIV",
-  "K'Sante": "KSante",
-  "Kai'Sa": "Kaisa",
-  "Kha'Zix": "Khazix",
-  "Kog'Maw": "KogMaw",
-  LeBlanc: "Leblanc",
-  "Lee Sin": "LeeSin",
-  "Master Yi": "MasterYi",
-  "Miss Fortune": "MissFortune",
-  "Nunu & Willump": "Nunu",
-  "Rek'Sai": "RekSai",
-  "Renata Glasc": "Renata",
-  "Tahm Kench": "TahmKench",
-  "Twisted Fate": "TwistedFate",
-  "Vel'Koz": "Velkoz",
-  Wukong: "MonkeyKing",
-  "Xin Zhao": "XinZhao",
-};
-
-export function championDdragonKey(name: string): string {
-  return DDRAGON_OVERRIDES[name] ?? name.replace(/[^A-Za-z0-9]/g, "");
-}
-
-export function championIconUrl(name: string): string {
-  return `https://ddragon.leagueoflegends.com/cdn/16.23.1/img/champion/${championDdragonKey(name)}.png`;
-}
-
-export function championSplashUrl(name: string): string {
-  return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${championDdragonKey(name)}_0.jpg`;
-}
-
-export function championCenteredSplashUrl(name: string): string {
-  return `https://ddragon.leagueoflegends.com/cdn/img/champion/centered/${championDdragonKey(name)}_0.jpg`;
-}
-
 export function extractYoutubeId(url: string): string | null {
   if (!url) return null;
   const trimmed = url.trim();
@@ -60,6 +20,14 @@ export function extractYoutubeId(url: string): string | null {
     return null;
   }
   return null;
+}
+
+export function championMonogram(name: string): string {
+  const parts = name.replace(/['&.]/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return name.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "CH";
 }
 
 export interface HealthResponse {

@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --bg-canvas: #070b14;
+  --bg-surface: #0e1525;
+  --bg-elevated: #141f36;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --c9-cyan: #00aeef;
+  --c9-cyan-dim: rgba(0, 174, 239, 0.16);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: #e2e8f0;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* React Flow tactical dark overrides */
+.react-flow__background {
+  background-color: #070b14 !important;
+}
+.react-flow__controls button {
+  background: #0e1525 !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+  color: #cbd5e1 !important;
+}
+.react-flow__controls button:hover {
+  background: #141f36 !important;
+}
+.react-flow__attribution {
+  display: none;
+}

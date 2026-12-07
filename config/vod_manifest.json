@@ -1,0 +1,58 @@
+[
+  {
+    "series_id": "2953533",
+    "game_number": 1,
+    "youtube_url": "https://www.youtube.com/watch?v=ld_G4Lo3PyY",
+    "vod_game_zero_offset_s": 480,
+    "calibrated_by": "manifest_estimate",
+    "notes": "LCS Split 2 2026 Playoffs — Cloud9 Kia vs FlyQuest Game 1"
+  },
+  {
+    "series_id": "2953533",
+    "game_number": 2,
+    "youtube_url": "https://www.youtube.com/watch?v=AgWUUonGb98",
+    "vod_game_zero_offset_s": 480,
+    "calibrated_by": "manifest_estimate",
+    "notes": "LCS Split 2 2026 Playoffs — Cloud9 Kia vs FlyQuest Game 2"
+  },
+  {
+    "series_id": "2953533",
+    "game_number": 3,
+    "youtube_url": "https://www.youtube.com/watch?v=HCt3MimKiwg",
+    "vod_game_zero_offset_s": 480,
+    "calibrated_by": "manifest_estimate",
+    "notes": "LCS Split 2 2026 Playoffs — Cloud9 Kia vs FlyQuest Game 3 (Fearless)"
+  },
+  {
+    "series_id": "2953533",
+    "game_number": 4,
+    "youtube_url": "https://www.youtube.com/watch?v=PFprxR14d8g",
+    "vod_game_zero_offset_s": 480,
+    "calibrated_by": "manifest_estimate",
+    "notes": "LCS Split 2 2026 Playoffs — Cloud9 Kia vs FlyQuest Game 4 (Fearless)"
+  },
+  {
+    "series_id": "2953533",
+    "game_number": 5,
+    "youtube_url": "https://www.youtube.com/watch?v=--QJ5qHY3MQ",
+    "vod_game_zero_offset_s": 480,
+    "calibrated_by": "manifest_estimate",
+    "notes": "LCS Split 2 2026 Playoffs — Cloud9 Kia vs FlyQuest Game 5 (Fearless Silver Scrapes)"
+  },
+  {
+    "series_id": "3000374",
+    "game_number": 1,
+    "youtube_url": "https://www.youtube.com/watch?v=1F8XaAPiFZU",
+    "vod_game_zero_offset_s": 480,
+    "calibrated_by": "manifest_estimate",
+    "notes": "LCS Split 3 2026 Playoffs — Team Liquid Alienware vs Cloud9 Kia Game 1"
+  },
+  {
+    "series_id": "2958259",
+    "game_number": 1,
+    "youtube_url": "https://www.youtube.com/watch?v=tK0GHmAcsVc",
+    "vod_game_zero_offset_s": 480,
+    "calibrated_by": "manifest_estimate",
+    "notes": "LCS Split 2 2026 Playoffs — Team Liquid Alienware vs Cloud9 Kia Game 1"
+  }
+]

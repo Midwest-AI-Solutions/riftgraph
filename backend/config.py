@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     vod_manifest_path: str = "config/vod_manifest.json"
     vlm_cache_dir: str = "data/derived/vlm_cache"
 
+    vlm_provider: str = "auto"  # auto | anthropic | gemini
+    anthropic_api_key: str | None = None
+    anthropic_clip_model: str = "claude-sonnet-5-5"
+
     gemini_api_key: str | None = None
     gemini_clip_model: str = "gemini-2.5-flash"
     gemini_synthesis_model: str = "gemini-2.5-pro"
@@ -48,6 +52,29 @@ class Settings(BaseSettings):
     @property
     def effective_gemini_api_key(self) -> str | None:
         return self.gemini_api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+
+    @property
+    def effective_anthropic_api_key(self) -> str | None:
+        return self.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY")
+
+    @property
+    def active_vlm_provider(self) -> str | None:
+        pref = (self.vlm_provider or "auto").strip().lower()
+        if pref == "anthropic" and self.effective_anthropic_api_key:
+            return "anthropic"
+        if pref == "gemini" and self.effective_gemini_api_key:
+            return "gemini"
+        if self.effective_anthropic_api_key:
+            return "anthropic"
+        if self.effective_gemini_api_key:
+            return "gemini"
+        return None
+
+    @property
+    def active_vlm_model(self) -> str:
+        if self.active_vlm_provider == "anthropic":
+            return self.anthropic_clip_model
+        return self.gemini_clip_model
 
 
 @lru_cache(maxsize=1)

@@ -21,6 +21,7 @@ from backend.ontology.queries import (
 )
 from backend.ontology.store import OntologyStore
 from backend.ontology.taxonomy import ARCHETYPE_LABELS, TRAIT_TAXONOMY
+from backend.vlm.anthropic_analyzer import AnthropicClipAnalyzer, calibrate_vod_offset_anthropic
 from backend.vlm.clip_analyzer import ClipTask, GeminiClipAnalyzer, build_grid_context_for_game
 from backend.vlm.ontology_compiler import ingest_clip_analysis_into_ontology
 from backend.vlm.schemas import ClipAnalysisResult
@@ -74,11 +75,13 @@ class CommitTraitsRequest(BaseModel):
 def health() -> dict[str, Any]:
     settings = get_settings()
     store = _store()
+    provider = settings.active_vlm_provider
     return {
         "status": "ok",
         "cloud9_team_id": settings.cloud9_team_id,
-        "gemini_configured": bool(settings.effective_gemini_api_key),
-        "gemini_clip_model": settings.gemini_clip_model,
+        "gemini_configured": bool(provider),
+        "vlm_provider": provider or "none",
+        "gemini_clip_model": settings.active_vlm_model,
         "db_stats": store.stats_summary(),
     }
 
@@ -208,14 +211,14 @@ def _update_vod_job(
 def _run_vod_job_sync(job_id: str, req: VodAnalyzeRequest) -> None:
     settings = get_settings()
     store = _store()
-    api_key = settings.effective_gemini_api_key
-    if not api_key:
+    provider = settings.active_vlm_provider
+    if not provider:
         _update_vod_job(
             store,
             job_id,
             status="failed",
             progress_pct=100,
-            status_message="GEMINI_API_KEY is not configured in .env (paid-tier Gemini API required).",
+            status_message="No VLM API key configured in .env (set ANTHROPIC_API_KEY or GEMINI_API_KEY).",
         )
         return
 
@@ -230,9 +233,16 @@ def _run_vod_job_sync(job_id: str, req: VodAnalyzeRequest) -> None:
                 job_id,
                 status="running",
                 progress_pct=20,
-                status_message="Calibrating broadcast HUD clock with Gemini...",
+                status_message=f"Calibrating broadcast HUD clock with {provider}...",
             )
-            offset = calibrate_vod_offset(canon_url, api_key, model=settings.gemini_clip_model)
+            if provider == "anthropic":
+                offset = calibrate_vod_offset_anthropic(
+                    canon_url, settings.effective_anthropic_api_key or ""
+                )
+            else:
+                offset = calibrate_vod_offset(
+                    canon_url, settings.effective_gemini_api_key or "", model=settings.gemini_clip_model
+                )
             if offset is not None:
                 start_s = offset + req.vod_start_s
                 end_s = offset + req.vod_end_s
@@ -242,7 +252,7 @@ def _run_vod_job_sync(job_id: str, req: VodAnalyzeRequest) -> None:
             job_id,
             status="running",
             progress_pct=45,
-            status_message=f"Analyzing clip window {start_s}s–{end_s}s at {req.fps} FPS with {settings.gemini_clip_model}...",
+            status_message=f"Analyzing clip window {start_s}s–{end_s}s with {settings.active_vlm_model}...",
         )
 
         with store.connection() as conn:
@@ -251,11 +261,6 @@ def _run_vod_job_sync(job_id: str, req: VodAnalyzeRequest) -> None:
             else:
                 ctx = req.manual_context or "Pro League of Legends broadcast match clip."
 
-        analyzer = GeminiClipAnalyzer(
-            api_key=api_key,
-            model=settings.gemini_clip_model,
-            cache_dir=settings.resolve_vlm_cache_dir(),
-        )
         task = ClipTask(
             series_id=req.series_id or "live_vod",
             game_id=req.game_id,
@@ -267,7 +272,21 @@ def _run_vod_job_sync(job_id: str, req: VodAnalyzeRequest) -> None:
             grid_context=ctx,
             fps=req.fps,
         )
-        analysis = analyzer.analyze_clip_sync(task)
+
+        if provider == "anthropic":
+            analyzer = AnthropicClipAnalyzer(
+                api_key=settings.effective_anthropic_api_key or "",
+                model=settings.anthropic_clip_model,
+                cache_dir=settings.resolve_vlm_cache_dir(),
+            )
+            analysis = analyzer.analyze_clip_sync(task)
+        else:
+            g_analyzer = GeminiClipAnalyzer(
+                api_key=settings.effective_gemini_api_key or "",
+                model=settings.gemini_clip_model,
+                cache_dir=settings.resolve_vlm_cache_dir(),
+            )
+            analysis = g_analyzer.analyze_clip_sync(task)
 
         merged_info: dict[str, Any] = {"edges_updated": 0, "evidence_clips_added": 0}
         if req.commit_to_ontology:

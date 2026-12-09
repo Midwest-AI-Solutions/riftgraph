@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
+from backend.draft.empirical import compute_empirical_tables, evaluate_board_matchups_and_synergies
 from backend.draft.fearless_engine import (
     FearlessDraftState,
     PriorGameDraft,
@@ -15,6 +16,7 @@ from backend.draft.fearless_engine import (
     validate_draft_state,
 )
 from backend.draft.predictor import evaluate_fearless_draft, simulate_opponent_action
+from backend.export_snapshot import build_aggregate_snapshot
 from backend.ontology.grid_compiler import compile_grid_ontology
 from backend.ontology.queries import (
     detect_fearless_archetype_collapse,
@@ -256,3 +258,50 @@ def test_pydantic_rejects_bad_vlm_payload_and_vod_helpers():
     assert extract_youtube_id("https://youtu.be/abcDEF12345?t=99") == "abcDEF12345"
     assert canonical_youtube_url("https://youtu.be/abcDEF12345") == "https://www.youtube.com/watch?v=abcDEF12345"
     assert parse_mmss_to_seconds("14:05") == 845
+
+
+def test_empirical_lane_counters_and_duo_synergies(tmp_path: Path):
+    store = _seed_synthetic_store(tmp_path)
+    tables = compute_empirical_tables(store, min_games=3)
+    # In synthetic store, Azir beats Orianna 4-2 across 6 games, and Vi+Azir wins 4-2
+    assert ("MID", "Azir", "Orianna") in tables.lane_matchups
+    m = tables.lane_matchups[("MID", "Azir", "Orianna")]
+    assert m["games"] == 6
+    assert m["wins"] == 4
+    assert m["delta"] > 0
+
+    pair = tuple(sorted(("Vi", "Azir")))
+    assert pair in tables.duo_synergies
+    assert tables.duo_synergies[pair]["games"] == 6
+
+    board = evaluate_board_matchups_and_synergies(
+        tables, blue_picks=["Vi", "Azir"], red_picks=["Sejuani", "Orianna"]
+    )
+    assert len(board["lane_counters"]) == 2
+    assert len(board["duo_synergies"]) >= 1
+
+    ev = evaluate_fearless_draft(
+        store,
+        FearlessDraftState(
+            blue_team_id="47351",
+            red_team_id="99001",
+            blue_picks=["Vi", "Azir"],
+            red_picks=["Sejuani", "Orianna"],
+        ),
+    )
+    assert len(ev["empirical_insights"]["lane_counters"]) >= 1
+    assert any(w["factor"] == "Empirical Lane Counters" for w in ev["win_probability"]["waterfall"])
+
+
+def test_aggregate_snapshot_export_is_license_safe(tmp_path: Path):
+    import json
+
+    store = _seed_synthetic_store(tmp_path)
+    snap = build_aggregate_snapshot(store, max_teams=10, min_empirical_games=3)
+    assert snap["snapshot_version"] == "1.0-aggregate-only"
+    assert len(snap["teams"]) == 2
+    assert "47351" in snap["dossiers"]
+    assert len(snap["empirical"]["lane_matchups"]) > 0
+    raw_text = json.dumps(snap)
+    for forbidden in ("seriesState", "sequenceNumber", ".zst", "player-completed-", "team-completed-"):
+        assert forbidden not in raw_text

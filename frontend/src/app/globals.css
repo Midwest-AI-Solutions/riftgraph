@@ -116,3 +116,27 @@ body {
 .react-flow__attribution {
   display: none;
 }
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .prep-sheet-printable,
+  .prep-sheet-printable * {
+    visibility: visible;
+  }
+  .prep-sheet-printable {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+  }
+  .telemetry-backdrop {
+    display: none !important;
+  }
+}

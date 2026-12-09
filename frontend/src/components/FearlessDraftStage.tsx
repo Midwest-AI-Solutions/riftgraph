@@ -8,6 +8,8 @@ import {
   ArrowRight,
   Bot,
   ChevronDown,
+  FileText,
+  GitCompareArrows,
   Lock,
   RotateCcw,
   Search,
@@ -23,11 +25,15 @@ import {
   DraftEvaluation,
   FearlessDraftState,
   PriorGameDraft,
+  TeamDossier,
   TeamSummary,
 } from "@/lib/api";
+import { PrepSheetModal } from "./PrepSheetModal";
 import { archetypeAccent, ChampionSeal, PositionGlyph } from "./TacticalPrimitives";
 
 interface FearlessDraftStageProps {
+  ownTeamName: string;
+  opponentDossier: TeamDossier | null;
   teams: TeamSummary[];
   champions: ChampionSummary[];
   blueTeamId: string;
@@ -147,6 +153,8 @@ function TacticalPickSlot({
 }
 
 export function FearlessDraftStage({
+  ownTeamName,
+  opponentDossier,
   teams,
   champions,
   blueTeamId,
@@ -166,7 +174,8 @@ export function FearlessDraftStage({
   const [busy, setBusy] = useState(false);
   const [lastActionNote, setLastActionNote] = useState<string | null>(null);
   const [showWaterfall, setShowWaterfall] = useState(false);
-  const [intelTab, setIntelTab] = useState<"closed" | "squeeze" | "brief">("closed");
+  const [intelTab, setIntelTab] = useState<"closed" | "squeeze" | "empirical" | "brief">("closed");
+  const [prepSheetOpen, setPrepSheetOpen] = useState(false);
 
   const champMap = useMemo(() => {
     const m = new Map<string, ChampionSummary>();
@@ -377,6 +386,17 @@ export function FearlessDraftStage({
             >
               Reset Bo5
             </button>
+
+            {opponentDossier && (
+              <button
+                onClick={() => setPrepSheetOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-[#E8EDF5] hover:border-[#009EE3]/60 hover:bg-white/[0.09]"
+                title="Export Match-Day Prep Sheet with current draft board"
+              >
+                <FileText className="h-3.5 w-3.5 text-[#009EE3]" />
+                Prep Sheet
+              </button>
+            )}
           </div>
         </div>
 
@@ -742,6 +762,22 @@ export function FearlessDraftStage({
             </button>
 
             <button
+              onClick={() => setIntelTab((t) => (t === "empirical" ? "closed" : "empirical"))}
+              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
+                intelTab === "empirical"
+                  ? "bg-[#22C55E]/20 text-[#4ADE80]"
+                  : "bg-white/[0.04] text-[#CBD5E1] hover:bg-white/[0.08]"
+              }`}
+            >
+              <GitCompareArrows className="h-3.5 w-3.5 text-[#4ADE80]" />
+              Matchups &amp; Synergies
+              <span className="rounded bg-[#22C55E]/20 px-1.5 font-mono text-[10px] font-bold text-[#4ADE80] tabular-nums">
+                {(evaluation?.empirical_insights?.lane_counters.length ?? 0) +
+                  (evaluation?.empirical_insights?.duo_synergies.length ?? 0)}
+              </span>
+            </button>
+
+            <button
               onClick={() => setIntelTab((t) => (t === "brief" ? "closed" : "brief"))}
               className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
                 intelTab === "brief"
@@ -799,6 +835,94 @@ export function FearlessDraftStage({
                     ))}
                   </div>
                 )
+              ) : intelTab === "empirical" ? (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8F9BB0]">
+                      Empirical Lane Head-to-Head (1,697 GRID Games)
+                    </div>
+                    {(evaluation?.empirical_insights?.lane_counters.length ?? 0) === 0 ? (
+                      <p className="text-xs text-[#5A667C]">
+                        Draft opposing lane champions (e.g., MID vs MID or TOP vs TOP) to evaluate empirical pro lane win-rate deltas.
+                      </p>
+                    ) : (
+                      evaluation!.empirical_insights!.lane_counters.map((m, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-2 rounded border border-white/[0.07] bg-[#0E131D] px-3 py-2 text-xs tabular-nums"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9px] text-[#8F9BB0]">
+                              {m.role}
+                            </span>
+                            <span className="font-semibold text-[#38BDF8]">{m.blue_champion}</span>
+                            <span className="text-[#5A667C]">vs</span>
+                            <span className="font-semibold text-[#F87171]">{m.red_champion}</span>
+                          </div>
+                          <div className="font-mono text-[11px]">
+                            <span
+                              className={
+                                m.delta_pct > 0
+                                  ? "font-semibold text-[#38BDF8]"
+                                  : m.delta_pct < 0
+                                  ? "font-semibold text-[#F87171]"
+                                  : "text-[#CBD5E1]"
+                              }
+                            >
+                              {Math.round(m.blue_win_rate * 100)}% Blue ({m.delta_pct > 0 ? `+${m.delta_pct}%` : `${m.delta_pct}%`})
+                            </span>
+                            <span className="ml-1.5 text-[#5A667C]">n={m.games}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#8F9BB0]">
+                      Empirical 2v2 Duo Synergies (Lift Over Baseline)
+                    </div>
+                    {(evaluation?.empirical_insights?.duo_synergies.length ?? 0) === 0 ? (
+                      <p className="text-xs text-[#5A667C]">
+                        Lock 2+ champions on the same side to score empirical Mid+JG, Bot+Sup, and Top+JG synergy lift.
+                      </p>
+                    ) : (
+                      evaluation!.empirical_insights!.duo_synergies.map((s, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between gap-2 rounded border border-white/[0.07] bg-[#0E131D] px-3 py-2 text-xs tabular-nums"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                                s.side === "blue"
+                                  ? "bg-[#009EE3]/15 text-[#38BDF8]"
+                                  : "bg-[#E5484D]/15 text-[#F87171]"
+                              }`}
+                            >
+                              {s.side}
+                            </span>
+                            <span className="font-semibold text-white">
+                              {s.champions[0]} + {s.champions[1]}
+                            </span>
+                          </div>
+                          <div className="font-mono text-[11px]">
+                            <span
+                              className={
+                                s.lift_pct >= 0
+                                  ? "font-semibold text-[#4ADE80]"
+                                  : "font-semibold text-[#F87171]"
+                              }
+                            >
+                              {Math.round(s.win_rate * 100)}% WR ({s.lift_pct >= 0 ? `+${s.lift_pct}%` : `${s.lift_pct}%`} lift)
+                            </span>
+                            <span className="ml-1.5 text-[#5A667C]">n={s.games}</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               ) : (
                 <ul className="space-y-1.5 text-xs text-[#CBD5E1]">
                   {(evaluation?.how_to_win_brief.tactical_bullets ?? []).map((b, i) => (
@@ -813,6 +937,20 @@ export function FearlessDraftStage({
           )}
         </AnimatePresence>
       </section>
+
+      {opponentDossier && (
+        <PrepSheetModal
+          open={prepSheetOpen}
+          onClose={() => setPrepSheetOpen(false)}
+          ownTeamName={ownTeamName}
+          dossier={opponentDossier}
+          draftEval={evaluation}
+          blueBans={blueBans}
+          redBans={redBans}
+          bluePicks={bluePicks}
+          redPicks={redPicks}
+        />
+      )}
     </div>
   );
 }

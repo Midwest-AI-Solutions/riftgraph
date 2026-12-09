@@ -7,6 +7,7 @@ import {
   ArrowRight,
   ChevronRight,
   Crosshair,
+  FileText,
   Film,
   Network,
   ShieldAlert,
@@ -20,9 +21,11 @@ import {
   SectionTitle,
   TelemetryBar,
 } from "./TacticalPrimitives";
+import { PrepSheetModal } from "./PrepSheetModal";
 import { VodClipModal } from "./VodClipModal";
 
 interface PrepBriefStageProps {
+  ownTeamName: string;
   dossier: TeamDossier;
   selfScoutMode: boolean;
   selfScoutData: SelfScoutPayload | null;
@@ -45,6 +48,7 @@ function PolarityChip({ polarity }: { polarity: string }) {
 }
 
 export function PrepBriefStage({
+  ownTeamName,
   dossier,
   selfScoutMode,
   selfScoutData,
@@ -53,6 +57,7 @@ export function PrepBriefStage({
 }: PrepBriefStageProps) {
   const [selectedPlayer, setSelectedPlayer] = useState<RosterPool | null>(null);
   const [activeClip, setActiveClip] = useState<{ clip: EvidenceClip; title: string } | null>(null);
+  const [prepSheetOpen, setPrepSheetOpen] = useState(false);
 
   const { record, macro, draft } = dossier;
   const jg = macro.jg_quadrant_bias;
@@ -94,7 +99,14 @@ export function PrepBriefStage({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              onClick={() => setPrepSheetOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[#E8EDF5] transition hover:border-[#009EE3]/60 hover:bg-white/[0.09]"
+            >
+              <FileText className="h-3.5 w-3.5 text-[#009EE3]" />
+              Prep Sheet
+            </button>
             <button
               onClick={onGoToFilmOntology}
               className="inline-flex items-center gap-1.5 rounded border border-white/12 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[#E8EDF5] transition hover:bg-white/[0.09]"
@@ -635,6 +647,13 @@ export function PrepBriefStage({
         clip={activeClip?.clip ?? null}
         title={activeClip?.title}
         onClose={() => setActiveClip(null)}
+      />
+
+      <PrepSheetModal
+        open={prepSheetOpen}
+        onClose={() => setPrepSheetOpen(false)}
+        ownTeamName={ownTeamName}
+        dossier={dossier}
       />
     </div>
   );

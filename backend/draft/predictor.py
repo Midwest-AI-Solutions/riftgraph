@@ -6,6 +6,7 @@ import math
 from collections import Counter
 from typing import Any
 
+from backend.draft.empirical import compute_empirical_tables, evaluate_board_matchups_and_synergies
 from backend.draft.fearless_engine import (
     FearlessDraftState,
     compute_fearless_lockouts,
@@ -145,6 +146,10 @@ def evaluate_fearless_draft(store: OntologyStore, state: FearlessDraftState) -> 
     blue_dossier = get_team_scouting_dossier(store, state.blue_team_id)
     red_dossier = get_team_scouting_dossier(store, state.red_team_id)
     global_champs = _global_champion_stats(store)
+    empirical_tables = compute_empirical_tables(store)
+    board_empirical = evaluate_board_matchups_and_synergies(
+        empirical_tables, state.blue_picks, state.red_picks
+    )
     blue_cmap = _team_champion_map(blue_dossier)
     red_cmap = _team_champion_map(red_dossier)
 
@@ -218,7 +223,36 @@ def evaluate_fearless_draft(store: OntologyStore, state: FearlessDraftState) -> 
             }
         )
 
-    # 1e. Ontology Playstyle Counterplay Delta
+    # 1e. Empirical Lane Matchup Counters & 2v2 Duo Synergies (from GRID corpus)
+    if board_empirical["lane_counters"]:
+        logit += board_empirical["lane_logit"]
+        top_m = max(board_empirical["lane_counters"], key=lambda x: abs(x["delta_pct"]))
+        waterfall.append(
+            {
+                "factor": "Empirical Lane Counters",
+                "delta_pct": round(board_empirical["lane_logit"] * 25.0, 1),
+                "detail": (
+                    f"{top_m['role']}: {top_m['blue_champion']} vs {top_m['red_champion']} "
+                    f"({top_m['blue_wins']}W-{top_m['games'] - top_m['blue_wins']}L, {int(top_m['blue_win_rate'] * 100)}% WR, n={top_m['games']})"
+                ),
+            }
+        )
+
+    if board_empirical["duo_synergies"]:
+        logit += board_empirical["synergy_logit"]
+        top_s = board_empirical["duo_synergies"][0]
+        waterfall.append(
+            {
+                "factor": "Empirical 2v2 Synergies",
+                "delta_pct": round(board_empirical["synergy_logit"] * 25.0, 1),
+                "detail": (
+                    f"{top_s['side'].upper()} {' + '.join(top_s['champions'])}: "
+                    f"{int(top_s['win_rate'] * 100)}% WR ({top_s['lift_pct']:+.1f}% lift, n={top_s['games']})"
+                ),
+            }
+        )
+
+    # 1f. Ontology Playstyle Counterplay Delta
     b_exp, b_exp_reasons = _ontology_exploit_score(state.blue_picks, red_dossier)
     r_exp, r_exp_reasons = _ontology_exploit_score(state.red_picks, blue_dossier)
     ont_delta = b_exp - r_exp
@@ -343,6 +377,32 @@ def evaluate_fearless_draft(store: OntologyStore, state: FearlessDraftState) -> 
             score += 0.14
             reasons.append("Fills engage gap")
 
+        # Empirical lane counter boost against already-picked opponent champions
+        best_counter_note = None
+        best_counter_delta = 0.0
+        for opp_ch in opp_picks:
+            for r in matching_roles or prof.roles:
+                m = empirical_tables.lane_matchups.get((r, ch, opp_ch))
+                if m and m["delta"] > best_counter_delta and m["delta"] >= 0.04:
+                    best_counter_delta = m["delta"]
+                    best_counter_note = f"Counters {opp_ch} ({int(m['win_rate'] * 100)}% WR, n={m['games']})"
+        if best_counter_note:
+            score += min(0.24, best_counter_delta * 1.4)
+            reasons.append(best_counter_note)
+
+        # Empirical 2v2 duo synergy boost with already-picked allied champions
+        best_syn_note = None
+        best_syn_lift = 0.0
+        for ally_ch in acting_picks:
+            pair = tuple(sorted((ch, ally_ch)))
+            syn = empirical_tables.duo_synergies.get(pair)  # type: ignore[arg-type]
+            if syn and syn["lift"] > best_syn_lift and syn["lift"] >= 0.04:
+                best_syn_lift = syn["lift"]
+                best_syn_note = f"Synergy w/ {ally_ch} ({int(syn['win_rate'] * 100)}% WR, n={syn['games']})"
+        if best_syn_note:
+            score += min(0.20, best_syn_lift * 1.3)
+            reasons.append(best_syn_note)
+
         pick_candidates.append(
             {
                 "champion": ch,
@@ -436,6 +496,10 @@ def evaluate_fearless_draft(store: OntologyStore, state: FearlessDraftState) -> 
         "pool_squeeze_alerts": {
             "blue": blue_squeezes,
             "red": red_squeezes,
+        },
+        "empirical_insights": {
+            "lane_counters": board_empirical["lane_counters"],
+            "duo_synergies": board_empirical["duo_synergies"],
         },
         "how_to_win_brief": {
             "opponent_name": opp_dossier["team"]["name"],

@@ -1,19 +1,26 @@
 # RiftGraph
 
-**LoL Video-to-Ontology Macro Scouting & Fearless Draft Platform**  
+**LoL Video-to-Ontology Macro Scouting & Bo5 Fearless Draft Platform**  
 *Built for Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Category 2 (League of Legends)*
 
 ## Overview
 
-RiftGraph eliminates pro League of Legends pre-match spreadsheet chaos by fusing two complementary signals into a single typed **Playstyle & Draft Ontology**:
+RiftGraph replaces fragmented pro League of Legends pre-match spreadsheets with a **3-Stage Coach-First Broadcast Telemetry Platform** powered by a typed **Playstyle & Draft Ontology**:
 
-1. **Official GRID Telemetry (745 Pro LoL Series / 1,741 Games):** Streams compressed `.jsonl.zst` event feeds from 2025–2026 LCS, LTA, LEC, and LCK (including 53 `Cloud9 Kia` series) to compute Fearless Draft histories, Blue/Red side habits, early jungle quadrant pathing, Void Grubs/Dragon/Baron setups, and automatically detects **high-leverage match windows**.
-2. **Targeted Gemini VLM Video-to-Ontology Pipeline:** Passes public LoL Esports YouTube VOD URLs with GRID-synced `start_offset`/`end_offset` windows (`1.5 fps`, strict Pydantic structured outputs) to Gemini to capture qualitative playstyle habits telemetry misses—with **every trait linked to clickable YouTube timestamp evidence and sample counts**.
-3. **Interactive Bo5 Fearless Draft Room & Scouting Workspace:** Real-time pick/ban simulator with cumulative Game 1–5 lockouts, **Pool-Squeeze / Archetype Collapse alerts**, interpretable live win-rate waterfall, opponent auto-drafter, Cloud9 self-scouting, and a live VOD-to-Ontology Studio.
+1. **Official GRID Telemetry (745 Pro LoL Series / 1,697 Valid Games):** Streams compressed `.jsonl.zst` event feeds from 2025–2026 LCS, LTA, LEC, and LCK (45 teams, 282 players, 155 champions, 34,088 draft actions, 9,898 high-leverage windows) to compute Blue/Red splits, Fearless Game 1–2 vs. 3–5 win-rate drop-offs, early jungle quadrant pathing, Void Grubs/Dragon/Baron setups, **1,016 empirical lane head-to-head matchups**, and **797 empirical 2v2 duo synergies**.
+2. **Multi-Provider VLM Film-to-Ontology Pipeline (Claude Vision & Gemini):** Automatically calibrates HUD clock `00:00` offsets on real 2026 LCS Playoff YouTube VODs, extracts high-leverage match windows (`first_grubs_setup`, `first_drake_setup`, `baron_setup`, `decisive_teamfight`), and compiles qualitative habits into structured ontology traits — with **50 real clickable YouTube timestamp proof clips** live across Cloud9 Kia, FlyQuest, and Team Liquid Alienware.
+3. **Coach-First 3-Stage IP-Free UX:**
+   - **01 Prep Brief:** 5-second executive telemetry strip, 5-role comfort depth table with slide-over player drawers, original geometric early-game quadrant map, clickable VLM proof clips, Cloud9 Self-Scout Leak Audit, and **1-click Match-Day Prep Sheet export** (Print/Save PDF + Copy Markdown).
+   - **02 Fearless Draft:** Single-screen Bo5 Hard/Soft Fearless simulator with cumulative vault lockouts, **empirical lane-counter & 2v2 synergy scoring**, interpretable live win-rate waterfall, Pool-Squeeze alerts, and opponent auto-stepper.
+   - **03 Film & Ontology:** Interactive React Flow knowledge graph + live YouTube VOD-to-Ontology extraction studio.
+   - **100% Original Visual Assets:** Zero Riot Data Dragon images, splash art, or trademarks — built with original geometric Archetype Seals and Position Glyphs.
 
 ## License & Data Setup (Important)
 
-Per the official GRID starter data license, **raw and derived GRID data files are never committed to this repository**. Clone the official data repository as a sibling directory:
+Per the official GRID starter data license, **raw and derived GRID data files are never committed to this repository**.
+
+- **Option A — Instant Static Hosted Demo (No GRID download required):** `frontend/public/demo-snapshot.json` contains **strictly aggregate statistical summaries, compiled ontology graphs, empirical matchup tables, and public YouTube proof links** (zero raw GRID feeds). Deploying `frontend/` to Vercel with `NEXT_PUBLIC_DEMO_MODE=static` (pre-configured in `frontend/vercel.json`) runs the entire 3-stage UI + client-side Bo5 Fearless Draft engine out of the box.
+- **Option B — Full Local Pipeline (FastAPI + Live GRID Ingestion + Live VLM VOD Studio):** Clone the official GRID starter data repository as a sibling directory:
 
 ```bash
 cd ..
@@ -22,31 +29,37 @@ cd stl-hackathon-2026-grid-starter
 git sparse-checkout set lol meta
 ```
 
-## Quick Start
+## Quick Start (Full Local Stack)
 
 ```bash
-# 1. Backend environment (Python 3.12+ / 3.14+ recommended)
+# 1. Backend environment (Python 3.12+ / 3.14+)
 cp .env.example .env
+# Optional: set ANTHROPIC_API_KEY or GEMINI_API_KEY in .env for live VOD analysis
 uv sync --extra dev
 
-# 2. Ingest GRID LoL corpus & compile ontology (reads STL_DATA_DIR)
+# 2. Ingest all 745 GRID LoL series & compile base ontology (reads STL_DATA_DIR)
 uv run python -m backend.ingest.cli --rebuild
 
-# 3. Start FastAPI backend
+# 3. (Optional) Export fresh aggregate-only static demo snapshot
+uv run python -m backend.export_snapshot
+
+# 4. Start FastAPI backend
 uv run uvicorn backend.api.main:app --reload --port 8000
 
-# 4. Start Next.js Coach UI
+# 5. Start Next.js Coach UI
 cd frontend && pnpm install && pnpm dev
 ```
 
-## License Safety Check
+## Verification & License Safety Gate
 
-Before every commit or push:
+Run before every commit or push:
 
 ```bash
 ./scripts/check_license_clean.sh
+uv run pytest -v
+cd frontend && pnpm tsc --noEmit && pnpm build
 ```
 
 ## JetBrains Tooling
 
-Pre-configured `.idea/runConfigurations/` are included for **PyCharm**, **WebStorm**, and **JetBrains Air / Junie**. See `WORKFLOW_STORY.md` and `METHODOLOGY.md` for full architecture and AI-powered workflow details.
+Pre-configured `.idea/runConfigurations/` (`FastAPI_Backend.xml`, `Ingest_GRID_Corpus.xml`, `NextJS_Coach_UI.xml`, `Run_Pytest_Suite.xml`) are included for **WebStorm**, **PyCharm**, and **JetBrains Toolbox / Air / Junie**. See `METHODOLOGY.md`, `WORKFLOW_STORY.md`, and `SUBMISSION_CHECKLIST.md` for full technical documentation and submission steps.

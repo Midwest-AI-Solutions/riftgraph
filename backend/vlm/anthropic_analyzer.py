@@ -6,6 +6,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import logging
 import shutil
 import subprocess
 import tempfile
@@ -17,6 +18,8 @@ import anthropic
 from backend.vlm.clip_analyzer import PROMPT_VERSION, ClipTask, _build_clip_prompt
 from backend.vlm.schemas import ClipAnalysisResult
 from backend.vlm.vod_sync import canonical_youtube_url, parse_mmss_to_seconds
+
+logger = logging.getLogger(__name__)
 
 # Cache resolved direct media stream URLs in-process during a batch run (avoid calling yt-dlp per clip)
 _STREAM_URL_CACHE: dict[str, str] = {}
@@ -126,31 +129,14 @@ def calibrate_vod_offset_anthropic(
 ) -> int | None:
     """Sample single broadcast frames until gameplay HUD clock is visible and compute 00:00 VOD offset."""
     client = anthropic.Anthropic(api_key=api_key)
-    tool_schema: dict[str, Any] = {
-        "name": "report_hud_clock",
-        "description": "Report the exact in-game broadcast scoreboard clock (MM:SS) visible at the top-center of the League of Legends HUD.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "is_in_gameplay": {
-                    "type": "boolean",
-                    "description": "True if active Summoner's Rift gameplay with top scoreboard is visible (not champ select, replay, or analyst desk).",
-                },
-                "hud_clock_mmss": {
-                    "type": ["string", "null"],
-                    "description": "In-game clock formatted MM:SS (e.g. '04:12' or '12:05'), or null if not readable.",
-                },
-            },
-            "required": ["is_in_gameplay", "hud_clock_mmss"],
-        },
-    }
 
     for probe_s in probe_seconds:
         try:
             frames = extract_youtube_frames(
                 youtube_url, probe_s, probe_s + 4, num_frames=1, width=1024
             )
-        except Exception:
+        except Exception as exc:
+            logger.debug("Probe %ss frame grab failed: %s", probe_s, exc)
             continue
         if not frames:
             continue
@@ -320,7 +306,7 @@ class AnthropicClipAnalyzer:
                 try:
                     res = await asyncio.to_thread(self.analyze_clip_sync, t, bypass_cache=bypass_cache)
                     return (t, res)
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:
                     return (t, exc)
 
         return await asyncio.gather(*[_run_one(t) for t in tasks])

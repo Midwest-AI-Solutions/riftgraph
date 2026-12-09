@@ -13,6 +13,7 @@ import {
   api,
   ChampionSummary,
   HealthResponse,
+  isStaticDemoMode,
   OntologyGraphPayload,
   SelfScoutPayload,
   TeamDossier,
@@ -124,7 +125,7 @@ export default function RiftGraphWorkspace() {
         <div className="telemetry-backdrop pointer-events-none fixed inset-0 z-0" />
 
         {/* SLIM MATCHUP COMMAND BAR (Replaces permanent sidebar + 5 fragmented tabs) */}
-        <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#090C12]/95 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#090C12]/95 backdrop-blur-md print:hidden">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             {/* Left: Brand + Matchup Context Switcher */}
             <div className="flex items-center gap-3">
@@ -236,6 +237,15 @@ export default function RiftGraphWorkspace() {
                 <span className="hidden sm:inline">Self-Scout C9</span>
               </button>
 
+              {isStaticDemoMode() && (
+                <span
+                  title="Running in license-safe aggregate-only static demo mode"
+                  className="hidden rounded border border-[#22C55E]/35 bg-[#22C55E]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#4ADE80] lg:inline"
+                >
+                  STATIC DEMO
+                </span>
+              )}
+
               <span className="hidden font-mono text-[10px] text-[#5A667C] tabular-nums xl:inline">
                 {health?.db_stats.games ?? 0}g · {health?.db_stats.ontology_edges ?? 0} edges
               </span>
@@ -262,6 +272,7 @@ export default function RiftGraphWorkspace() {
             >
               {stage === "prep" && dossier && (
                 <PrepBriefStage
+                  ownTeamName={c9Team?.name ?? "Cloud9 Kia"}
                   dossier={dossier}
                   selfScoutMode={selfScoutMode}
                   selfScoutData={selfScout}
@@ -272,6 +283,8 @@ export default function RiftGraphWorkspace() {
 
               {stage === "draft" && teams.length >= 2 && (
                 <FearlessDraftStage
+                  ownTeamName={c9Team?.name ?? "Cloud9 Kia"}
+                  opponentDossier={dossier}
                   teams={teams}
                   champions={champions}
                   blueTeamId={c9OnBlue ? c9Id : opponentId}

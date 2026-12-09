@@ -1,5 +1,26 @@
+import { type DemoSnapshot, evaluateDraftOffline } from "./clientDraftEngine";
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
+
+const FORCE_STATIC_DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "static";
+let _snapshotPromise: Promise<DemoSnapshot> | null = null;
+let _usingStaticDemo = FORCE_STATIC_DEMO;
+
+export function isStaticDemoMode(): boolean {
+  return _usingStaticDemo;
+}
+
+async function loadDemoSnapshot(): Promise<DemoSnapshot> {
+  if (!_snapshotPromise) {
+    _snapshotPromise = fetch("/demo-snapshot.json", { cache: "force-cache" }).then((r) => {
+      if (!r.ok) throw new Error(`Demo snapshot unavailable (${r.status})`);
+      return r.json() as Promise<DemoSnapshot>;
+    });
+  }
+  _usingStaticDemo = true;
+  return _snapshotPromise;
+}
 
 export function extractYoutubeId(url: string): string | null {
   if (!url) return null;
@@ -34,6 +55,7 @@ export interface HealthResponse {
   status: string;
   cloud9_team_id: string;
   gemini_configured: boolean;
+  vlm_provider?: string;
   gemini_clip_model: string;
   db_stats: Record<string, number>;
 }
@@ -311,6 +333,25 @@ export interface DraftEvaluation {
     blue: PoolSqueezeAlert[];
     red: PoolSqueezeAlert[];
   };
+  empirical_insights?: {
+    lane_counters: {
+      role: string;
+      blue_champion: string;
+      red_champion: string;
+      blue_wins: number;
+      games: number;
+      blue_win_rate: number;
+      delta_pct: number;
+    }[];
+    duo_synergies: {
+      side: "blue" | "red";
+      champions: [string, string];
+      wins: number;
+      games: number;
+      win_rate: number;
+      lift_pct: number;
+    }[];
+  };
   how_to_win_brief: {
     opponent_name: string;
     tactical_bullets: string[];
@@ -354,50 +395,131 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function withStaticFallback<T>(
+  liveCall: () => Promise<T>,
+  staticCall: (snap: DemoSnapshot) => T
+): Promise<T> {
+  if (_usingStaticDemo) {
+    const snap = await loadDemoSnapshot();
+    return staticCall(snap);
+  }
+  try {
+    return await liveCall();
+  } catch (err) {
+    try {
+      const snap = await loadDemoSnapshot();
+      return staticCall(snap);
+    } catch {
+      throw err;
+    }
+  }
+}
+
 export const api = {
-  health: () => apiFetch<HealthResponse>("/api/health"),
+  health: () =>
+    withStaticFallback(
+      () => apiFetch<HealthResponse>("/api/health"),
+      (snap) => snap.health
+    ),
   teams: (region?: string, search?: string) => {
     const q = new URLSearchParams();
     if (region && region !== "ALL") q.set("region", region);
     if (search) q.set("search", search);
     const qs = q.toString();
-    return apiFetch<{ teams: TeamSummary[] }>(`/api/teams${qs ? `?${qs}` : ""}`);
+    return withStaticFallback(
+      () => apiFetch<{ teams: TeamSummary[] }>(`/api/teams${qs ? `?${qs}` : ""}`),
+      (snap) => ({
+        teams: snap.teams.filter((t) => {
+          if (region && region !== "ALL" && t.region !== region) return false;
+          if (search && !t.name.toLowerCase().includes(search.toLowerCase())) return false;
+          return true;
+        }),
+      })
+    );
   },
-  champions: () => apiFetch<{ champions: ChampionSummary[] }>("/api/champions"),
+  champions: () =>
+    withStaticFallback(
+      () => apiFetch<{ champions: ChampionSummary[] }>("/api/champions"),
+      (snap) => ({ champions: snap.champions })
+    ),
   dossier: (teamId: string, patch?: string, side?: string) => {
     const q = new URLSearchParams();
     if (patch && patch !== "ALL") q.set("patch", patch);
     if (side && side !== "ALL") q.set("side", side);
     const qs = q.toString();
-    return apiFetch<TeamDossier>(`/api/teams/${teamId}/dossier${qs ? `?${qs}` : ""}`);
+    return withStaticFallback(
+      () => apiFetch<TeamDossier>(`/api/teams/${teamId}/dossier${qs ? `?${qs}` : ""}`),
+      (snap) => snap.dossiers[teamId] ?? Object.values(snap.dossiers)[0]
+    );
   },
-  selfScout: (teamId: string) => apiFetch<SelfScoutPayload>(`/api/teams/${teamId}/self-scout`),
+  selfScout: (teamId: string) =>
+    withStaticFallback(
+      () => apiFetch<SelfScoutPayload>(`/api/teams/${teamId}/self-scout`),
+      (snap) =>
+        (snap.self_scout[teamId] ?? Object.values(snap.self_scout)[0]) as SelfScoutPayload
+    ),
   ontologyGraph: (teamId: string, category?: string, polarity?: string) => {
     const q = new URLSearchParams();
     if (category && category !== "ALL") q.set("category", category);
     if (polarity && polarity !== "ALL") q.set("polarity", polarity);
     const qs = q.toString();
-    return apiFetch<OntologyGraphPayload>(`/api/ontology/graph/${teamId}${qs ? `?${qs}` : ""}`);
+    return withStaticFallback(
+      () => apiFetch<OntologyGraphPayload>(`/api/ontology/graph/${teamId}${qs ? `?${qs}` : ""}`),
+      (snap) => {
+        const g = (snap.graphs[teamId] ?? Object.values(snap.graphs)[0]) as OntologyGraphPayload;
+        const filteredEdges = g.edges.filter((e) => {
+          if (category && category !== "ALL" && e.category !== category) return false;
+          if (polarity && polarity !== "ALL" && e.polarity !== polarity) return false;
+          return true;
+        });
+        return { ...g, edges: filteredEdges };
+      }
+    );
   },
   evaluateDraft: (state: FearlessDraftState) =>
-    apiFetch<DraftEvaluation>("/api/draft/evaluate", {
-      method: "POST",
-      body: JSON.stringify(state),
-    }),
+    withStaticFallback(
+      () =>
+        apiFetch<DraftEvaluation>("/api/draft/evaluate", {
+          method: "POST",
+          body: JSON.stringify(state),
+        }),
+      (snap) => evaluateDraftOffline(snap, state)
+    ),
   simulateOpponent: (state: FearlessDraftState) =>
-    apiFetch<{
-      complete: boolean;
-      action: {
-        side: string;
-        action_type: string;
-        slot_code: string;
-        champion: string | null;
-        reason: string;
-      } | null;
-    }>("/api/draft/simulate-opponent", {
-      method: "POST",
-      body: JSON.stringify(state),
-    }),
+    withStaticFallback(
+      () =>
+        apiFetch<{
+          complete: boolean;
+          action: {
+            side: string;
+            action_type: string;
+            slot_code: string;
+            champion: string | null;
+            reason: string;
+          } | null;
+        }>("/api/draft/simulate-opponent", {
+          method: "POST",
+          body: JSON.stringify(state),
+        }),
+      (snap) => {
+        const ev = evaluateDraftOffline(snap, state);
+        if (ev.turn.complete) return { complete: true, action: null };
+        const top =
+          ev.turn.action_type === "ban"
+            ? ev.recommendations.recommended_bans[0]
+            : ev.recommendations.recommended_picks[0];
+        return {
+          complete: false,
+          action: {
+            side: ev.turn.side,
+            action_type: ev.turn.action_type,
+            slot_code: ev.turn.slot_code,
+            champion: top?.champion ?? null,
+            reason: top?.reason ?? "Best available roster comfort",
+          },
+        };
+      }
+    ),
   startVodAnalysis: (payload: {
     youtube_url: string;
     series_id?: string;
@@ -411,11 +533,19 @@ export const api = {
     fps?: number;
     commit_to_ontology?: boolean;
     manual_context?: string;
-  }) =>
-    apiFetch<{ job_id: string; status: string; youtube_url: string }>("/api/vod/analyze", {
+  }) => {
+    if (_usingStaticDemo) {
+      return Promise.reject(
+        new Error(
+          "Live VLM VOD extraction requires the local FastAPI backend + Anthropic/Gemini API key. All 50 pre-analyzed LCS playoff proof clips are already clickable in this static hosted demo."
+        )
+      );
+    }
+    return apiFetch<{ job_id: string; status: string; youtube_url: string }>("/api/vod/analyze", {
       method: "POST",
       body: JSON.stringify(payload),
-    }),
+    });
+  },
   vodJobStatus: (jobId: string) =>
     apiFetch<{
       job_id: string;

@@ -246,15 +246,15 @@ export default function RiftGraphWorkspace() {
                 </span>
               )}
 
-              <span className="hidden font-mono text-[10px] text-[#5A667C] tabular-nums xl:inline">
+              <span className="hidden font-mono text-[10px] text-[#5A667C] tabular-nums 2xl:inline">
                 {health?.db_stats.games ?? 0}g · {health?.db_stats.ontology_edges ?? 0} edges
               </span>
             </div>
           </div>
         </header>
 
-        {/* FULL-WIDTH FOCUSED STAGE CANVAS (zero wasted sidebar width) */}
-        <main className="relative z-10 mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
+        {/* FULL-WIDTH FOCUSED STAGE CANVAS (zero wasted sidebar width; no z-index so z-40/z-50 drawers overlay header) */}
+        <main className="relative mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
           {error && (
             <div className="mb-4 rounded border border-[#E5484D]/50 bg-[#E5484D]/10 px-4 py-3 text-xs text-[#F87171]">
               Backend connection error: {error}. Verify FastAPI is running on{" "}

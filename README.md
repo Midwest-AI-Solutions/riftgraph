@@ -19,7 +19,7 @@ RiftGraph replaces fragmented pro League of Legends pre-match spreadsheets with 
 
 Per the official GRID starter data license, **raw and derived GRID data files are never committed to this repository**.
 
-- **Option A — Instant Static Hosted Demo (No GRID download required):** `frontend/public/demo-snapshot.json` contains **strictly aggregate statistical summaries, compiled ontology graphs, empirical matchup tables, and public YouTube proof links** (zero raw GRID feeds). Deploying `frontend/` to Vercel with `NEXT_PUBLIC_DEMO_MODE=static` (pre-configured in `frontend/vercel.json`) runs the entire 3-stage UI + client-side Bo5 Fearless Draft engine out of the box.
+- **Option A — Instant Live AWS Hosted Demo (No GRID download required):** Live at **[https://d30opcxgwhi3n1.cloudfront.net](https://d30opcxgwhi3n1.cloudfront.net)** (hosted on AWS S3 + CloudFront HTTPS via `scripts/deploy_aws.py`). Backed by `frontend/public/demo-snapshot.json` containing **strictly aggregate statistical summaries, compiled ontology graphs, empirical matchup tables, and public YouTube proof links** (zero raw GRID feeds) plus the full client-side TypeScript Bo5 Fearless Draft engine.
 - **Option B — Full Local Pipeline (FastAPI + Live GRID Ingestion + Live VLM VOD Studio):** Clone the official GRID starter data repository as a sibling directory:
 
 ```bash
@@ -48,6 +48,10 @@ uv run uvicorn backend.api.main:app --reload --port 8000
 
 # 5. Start Next.js Coach UI
 cd frontend && pnpm install && pnpm dev
+
+# 6. (Optional) Build static export & deploy to AWS S3 + CloudFront HTTPS
+cd frontend && NEXT_PUBLIC_DEMO_MODE=static pnpm build
+cd .. && uv run --with boto3 python scripts/deploy_aws.py
 ```
 
 ## Verification & License Safety Gate

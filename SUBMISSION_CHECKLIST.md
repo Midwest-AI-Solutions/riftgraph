@@ -23,28 +23,24 @@ Verify `.env` and `data/derived/` are **never** staged (`git status`).
 
 ---
 
-## 2. Deploy Live 1-Click Judge Demo (Vercel — Free, 60 Seconds)
+## 2. Live Hosted Judge Demo (AWS S3 + CloudFront HTTPS — DEPLOYED)
 
-`frontend/vercel.json` is pre-configured to build in **license-safe static aggregate mode** (`NEXT_PUBLIC_DEMO_MODE=static`) using `frontend/public/demo-snapshot.json` (1.4 MB, 24 teams, 155 champions, 1,016 empirical lane matchups, 797 duo synergies, 50 live Claude Vision YouTube proof clips, zero raw GRID feeds):
+- **Live Demo URL:** `https://d30opcxgwhi3n1.cloudfront.net`
+- **AWS Architecture:** Private S3 bucket (`s3://riftgraph-demo-134490709053`, Block Public Access ON) fronted by CloudFront Distribution `E1WFAOOR28DZ25` with Origin Access Control (OAC), HTTPS redirect, and Brotli/Gzip compression.
+- **Data Scope:** Strictly aggregate-only `demo-snapshot.json` (1.4 MB, 24 teams, 155 champions, 1,016 empirical lane matchups, 797 duo synergies, 50 live Claude Vision YouTube proof clips, zero raw GRID feeds).
+- **Redeploy Command:**
 
 ```bash
-cd /Users/frameo/.gemini/antigravity/scratch/c9-hackathon/riftgraph/frontend
-npx vercel --prod
+cd /Users/frameo/.gemini/antigravity/scratch/c9-hackathon/riftgraph/frontend && NEXT_PUBLIC_DEMO_MODE=static pnpm build
+cd /Users/frameo/.gemini/antigravity/scratch/c9-hackathon/riftgraph && uv run --with boto3 python scripts/deploy_aws.py
 ```
-
-Copy the resulting `https://riftgraph-*.vercel.app` URL into the Devpost **"Try it out" / Live Demo URL** field.
 
 ---
 
-## 3. Publish Public GitHub Repository
+## 3. Public GitHub Repository (PUBLISHED)
 
-```bash
-cd /Users/frameo/.gemini/antigravity/scratch/c9-hackathon/riftgraph
-./scripts/check_license_clean.sh
-# Create a new public repo on GitHub (e.g., riftgraph) and push:
-git remote add origin https://github.com/<YOUR_HANDLE>/riftgraph.git
-git push -u origin main
-```
+- **GitHub URL:** `https://github.com/Midwest-AI-Solutions/riftgraph`
+- Verified clean with `./scripts/check_license_clean.sh` prior to push.
 
 ---
 
@@ -66,9 +62,12 @@ Record at **1920×1080** (`http://127.0.0.1:3000` or your Vercel URL) with clean
 ## 5. Ready-to-Paste Devpost Fields
 
 - **Project Title:** `RiftGraph — LoL Video-to-Ontology Macro Scouting & Bo5 Fearless Draft Platform`
+- **Live Demo URL ("Try it out"):** `https://d30opcxgwhi3n1.cloudfront.net`
+- **GitHub Repository URL:** `https://github.com/Midwest-AI-Solutions/riftgraph`
+- **Demo Video File (ready to upload to YouTube):** `/Users/frameo/.gemini/antigravity/scratch/c9-hackathon/riftgraph_demo_2026.mp4`
 - **Tagline (<= 100 chars):** `Fusing 745 GRID LoL series + VLM VOD proof clips into an empirical Bo5 Fearless Draft engine.`
 - **Category:** `Category 2: League of Legends — Macro Scouting & Draft Management System`
-- **Built With Tags:** `python`, `fastapi`, `nextjs`, `typescript`, `tailwindcss`, `sqlite`, `react-flow`, `claude-vision`, `gemini`, `jetbrains-webstorm`, `grid-esports`
+- **Built With Tags:** `python`, `fastapi`, `nextjs`, `typescript`, `tailwindcss`, `sqlite`, `react-flow`, `claude-vision`, `gemini`, `jetbrains-webstorm`, `aws-cloudfront`, `aws-s3`, `grid-esports`
 - **JetBrains Tooling Explanation (Required):**
   > RiftGraph was developed and debugged using **JetBrains WebStorm 2026.3** (installed via JetBrains Toolbox) alongside committed `.idea/runConfigurations/` (`FastAPI_Backend.xml`, `Ingest_GRID_Corpus.xml`, `NextJS_Coach_UI.xml`, `Run_Pytest_Suite.xml`) for full-stack Python + TypeScript run/test workflows. WebStorm's TypeScript inspections kept our client-side Fearless evaluator (`clientDraftEngine.ts`) strictly type-aligned with the FastAPI empirical backend (`empirical.py` + `predictor.py`), and integrated test runners verified GRID multi-session parsing, Fearless lockouts, and license compliance on every commit.
 - **Compliance Note for Judges:**

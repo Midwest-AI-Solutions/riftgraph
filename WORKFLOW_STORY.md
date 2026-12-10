@@ -21,4 +21,4 @@ Shipping a full-stack esports coaching platform across **745 compressed GRID `.j
 ## Key Outcomes
 
 - Compressed weeks of GRID schema engineering, empirical matchup modeling, VLM video calibration, and frontend design into a verified, test-backed coaching platform.
-- Delivered both a full local FastAPI + VLM studio **and** a 1-click license-safe static hosted demo (`demo-snapshot.json`) so judges can evaluate every scouting dossier, proof clip, and Bo5 Fearless simulation instantly.
+- Delivered both a full local FastAPI + VLM studio **and** a live license-safe AWS S3 + CloudFront HTTPS hosted demo ([https://d30opcxgwhi3n1.cloudfront.net](https://d30opcxgwhi3n1.cloudfront.net)) so judges can evaluate every scouting dossier, proof clip, and Bo5 Fearless simulation instantly.
